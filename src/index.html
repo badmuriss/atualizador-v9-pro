@@ -4,25 +4,86 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Atualizador V9 PRO</title>
 <style>
-body { font: 1rem/1.55 system-ui, sans-serif; max-width: 42rem; margin: 3rem auto; padding: 0 1rem; color: #192333; background: #f5f7fa }
-button, select { font: inherit; padding: .55rem .7rem; margin: .3rem 0 }
-progress { width: 100%; margin-top: 1rem }
-#status.low-battery { background: #fff3d6; border: 1px solid #ba7b24; border-radius: .4rem; color: #633900; padding: .75rem }
+:root {
+  color-scheme: dark;
+  font-family: "Inter", system-ui, sans-serif;
+  color: #eef3fd;
+  background: #111622;
+  line-height: 1.55;
+}
+* { box-sizing: border-box }
+body { margin: 0; background: radial-gradient(ellipse at top, #202d49, #111622 65%) }
+main { max-width: 66rem; margin: auto; padding: clamp(1rem, 5vw, 4rem) }
+header { margin-bottom: 2rem }
+h1, h2, p { margin: 0 }
+h1 { font-size: clamp(2rem, 6vw, 3.7rem); line-height: 1.08; letter-spacing: -.055em }
+header p { margin-top: .75rem; color: #b5c2d9 }
+h2 { font-size: 1.2rem; letter-spacing: -.015em }
+.layout { display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); gap: 1.25rem; align-items: start }
+.card { background: #191f2e; border: 1px solid #344059; border-radius: 1rem; padding: clamp(1rem, 3vw, 1.6rem) }
+ol { list-style: none; counter-reset: prep; padding: 0; margin: 1rem 0 0 }
+li { counter-increment: prep; display: grid; grid-template-columns: 1.65rem 1fr; gap: .65rem; color: #c5cfe0 }
+li + li { margin-top: .95rem }
+li::before {
+  content: counter(prep);
+  display: grid; place-items: center;
+  height: 1.65rem; border-radius: .45rem;
+  color: #d0e0ff; background: #2b3a57; font-weight: 700; font-size: .8rem;
+}
+li strong { color: #f3f6fd }
+.notice { margin-top: 1.2rem; padding: .7rem .85rem; border-radius: .55rem; border: 1px solid #795a2c; background: #342a20; color: #ffe0a1; font-size: .92rem }
+.controls { display: grid; gap: .8rem; margin-top: 1rem }
+label { display: block; font-weight: 650; margin-bottom: .35rem }
+button, select { width: 100%; min-height: 2.8rem; border: 1px solid #41516e; border-radius: .55rem; padding: .55rem .7rem; font: inherit }
+select { background: #131a29; text-overflow: ellipsis }
+button { font-weight: 700; cursor: pointer; background: #2e3c55 }
+button:hover:not(:disabled) { filter: brightness(1.16) }
+#install { background: #a7c5ff; border-color: #a7c5ff; color: #16213b }
+button:disabled, select:disabled { opacity: .55; cursor: not-allowed }
+:focus-visible { outline: 2px solid #bbd4ff; outline-offset: 3px }
+progress { display: block; width: 100%; height: .85rem; margin-top: 1rem; accent-color: #a7c5ff }
+#status { margin-top: .75rem; padding: .75rem .85rem; border: 1px solid #435577; border-radius: .55rem; color: #dce6fa; background: #222e45; overflow-wrap: anywhere }
+#status.low-battery { background: #342a20; border-color: #ad7932; color: #ffe0a1 }
+#status.error { background: #382633; border-color: #a96276; color: #ffd9e5 }
+#status.success { background: #1e3433; border-color: #528782; color: #bbf0dc }
+@media (max-width: 48rem) { .layout { grid-template-columns: 1fr } }
 </style>
-<h1>Atualizador V9 PRO</h1>
-<p>Para o MCHOSE V9 PRO com firmware 0.0.3.6 ou 1.0.1.5.</p>
-<p>Abra no Chrome ou Edge. Conecte o receptor USB, ligue o fone em 2,4 GHz, feche o MCHOSE Hub e pare a reprodução de áudio. O fone precisa ter pelo menos 30% de bateria para gravar.</p>
-<button id="connect">Verificar fone</button>
-<label for="image">Firmware</label>
-<select id="image" disabled>
-  <option value="english_mute">Mute melhorado com bips + avisos em inglês</option>
-  <option value="candidate">Avisos de fábrica com bips de mute</option>
-  <option value="english">Firmware oficial em inglês (1.0.1.5)</option>
-  <option value="original">Restaurar firmware de fábrica</option>
-</select>
-<button id="install" disabled>Gravar no fone</button>
-<progress id="progress" value="0" max="100" aria-label="Progresso da gravação"></progress>
-<p id="status" role="status">Conecte o fone para verificar a compatibilidade.</p>
+<main>
+  <header>
+    <h1>Atualizador V9 PRO</h1>
+    <p>Firmware para o MCHOSE V9 PRO com versão 0.0.3.6 ou 1.0.1.5. Use Chrome ou Edge.</p>
+  </header>
+  <div class="layout">
+    <section class="card" aria-labelledby="prepare">
+      <h2 id="prepare">Antes de gravar</h2>
+      <ol>
+        <li><span><strong>Carregue o fone.</strong> A gravação exige pelo menos 30% de bateria.</span></li>
+        <li><span><strong>Conecte em 2,4 GHz.</strong> Ligue o fone e plugue o receptor direto numa porta USB do computador.</span></li>
+        <li><span><strong>Pare todo o áudio.</strong> Silencie o áudio do PC, pause músicas e vídeos, saia de chamadas e feche o MCHOSE Hub.</span></li>
+        <li><span><strong>Deixe o fone quieto.</strong> A partir de “Gravar no fone”, evite apertar os botões de energia, mute e volume, ou trocar de modo.</span></li>
+      </ol>
+      <p class="notice">Durante a gravação, mantenha o navegador aberto, o computador ligado e o receptor conectado até aparecer <strong>Gravação confirmada</strong>. Interromper a gravação pode impedir que o fone ligue.</p>
+    </section>
+    <section class="card" aria-labelledby="update">
+      <h2 id="update">Atualizar firmware</h2>
+      <div class="controls">
+        <button id="connect">Verificar fone</button>
+        <div>
+          <label for="image">Firmware</label>
+          <select id="image" disabled>
+            <option value="english_mute">Mute melhorado com bips + avisos em inglês</option>
+            <option value="candidate">Avisos de fábrica com bips de mute</option>
+            <option value="english">Firmware oficial em inglês (1.0.1.5)</option>
+            <option value="original">Restaurar firmware de fábrica</option>
+          </select>
+        </div>
+        <button id="install" disabled>Gravar no fone</button>
+      </div>
+      <progress id="progress" value="0" max="100" aria-label="Progresso da gravação"></progress>
+      <p id="status" role="status">Conecte o fone para verificar a compatibilidade.</p>
+    </section>
+  </div>
+</main>
 <script id="images" type="application/json">__IMAGES__</script>
 <script>
 "use strict";
@@ -204,7 +265,7 @@ async function closeChannels() {
 }
 
 connect.onclick = async () => {
-  status.classList.remove("low-battery");
+  status.classList.remove("low-battery", "error", "success");
   connect.disabled = install.disabled = image.disabled = true;
   try {
     status.textContent = "Selecione o receptor USB do V9 PRO.";
@@ -221,6 +282,7 @@ connect.onclick = async () => {
     install.disabled = image.disabled = false;
   } catch (error) {
     status.classList.toggle("low-battery", error instanceof LowBatteryError);
+    status.classList.toggle("error", !(error instanceof LowBatteryError));
     status.textContent = error.message;
     install.disabled = image.disabled = true;
   } finally {
@@ -231,7 +293,7 @@ connect.onclick = async () => {
 };
 
 install.onclick = async () => {
-  if (!channels || locked || !confirm("Gravar o firmware selecionado? Mantenha o receptor conectado e evite mexer nos controles do fone até a confirmação.")) return;
+  if (!channels || locked || !confirm("Gravar o firmware selecionado? Confirme que todo o áudio está pausado e que você fechou o MCHOSE Hub. Durante a gravação, mantenha o receptor conectado e evite apertar os botões do fone.")) return;
   connect.disabled = install.disabled = image.disabled = true;
   try {
     const {base64, sha256, size} = images[image.value];
@@ -244,9 +306,11 @@ install.onclick = async () => {
     locked = flashing = true;
     status.textContent = "Gravando no fone. Mantenha o receptor conectado, deixe esta página aberta e aguarde sem mexer nos controles do fone.";
     await transfer(channels, payload);
+    status.classList.add("success");
     status.textContent = "Gravação confirmada. Aguarde 30 segundos, ligue o fone em 2,4 GHz e teste o som.";
   } catch (error) {
     status.classList.toggle("low-battery", error instanceof LowBatteryError);
+    status.classList.toggle("error", !(error instanceof LowBatteryError));
     status.textContent = locked
       ? `Gravação interrompida ou sem confirmação. ${error.message} Aguarde 30 segundos, ligue o fone em 2,4 GHz e confirme que o áudio voltou antes de tentar de novo.`
       : error.message;
