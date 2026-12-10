@@ -5,47 +5,47 @@
 <title>Atualizador V9 PRO</title>
 <style>
 :root {
-  color-scheme: dark;
+  color-scheme: light;
   font-family: "Inter", system-ui, sans-serif;
-  color: #eef3fd;
-  background: #111622;
+  color: #17243a;
+  background: #f3f6fc;
   line-height: 1.55;
 }
 * { box-sizing: border-box }
-body { margin: 0; background: radial-gradient(ellipse at top, #202d49, #111622 65%) }
+body { margin: 0; background: radial-gradient(ellipse at top, #e3ecff, #f3f6fc 65%) }
 main { max-width: 66rem; margin: auto; padding: clamp(1rem, 5vw, 4rem) }
 header { margin-bottom: 2rem }
 h1, h2, p { margin: 0 }
 h1 { font-size: clamp(2rem, 6vw, 3.7rem); line-height: 1.08; letter-spacing: -.055em }
-header p { margin-top: .75rem; color: #b5c2d9 }
+header p { margin-top: .75rem; color: #485873 }
 h2 { font-size: 1.2rem; letter-spacing: -.015em }
 .layout { display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); gap: 1.25rem; align-items: start }
-.card { background: #191f2e; border: 1px solid #344059; border-radius: 1rem; padding: clamp(1rem, 3vw, 1.6rem) }
+.card { background: #ffffff; border: 1px solid #cfdaec; border-radius: 1rem; padding: clamp(1rem, 3vw, 1.6rem); box-shadow: 0 .4rem 1.5rem #23395b0c }
 ol { list-style: none; counter-reset: prep; padding: 0; margin: 1rem 0 0 }
-li { counter-increment: prep; display: grid; grid-template-columns: 1.65rem 1fr; gap: .65rem; color: #c5cfe0 }
+li { counter-increment: prep; display: grid; grid-template-columns: 1.65rem 1fr; gap: .65rem; color: #41516d }
 li + li { margin-top: .95rem }
 li::before {
   content: counter(prep);
   display: grid; place-items: center;
   height: 1.65rem; border-radius: .45rem;
-  color: #d0e0ff; background: #2b3a57; font-weight: 700; font-size: .8rem;
+  color: #284d91; background: #e7efff; font-weight: 700; font-size: .8rem;
 }
-li strong { color: #f3f6fd }
-.notice { margin-top: 1.2rem; padding: .7rem .85rem; border-radius: .55rem; border: 1px solid #795a2c; background: #342a20; color: #ffe0a1; font-size: .92rem }
+li strong { color: #192841 }
+.notice { margin-top: 1.2rem; padding: .7rem .85rem; border-radius: .55rem; border: 1px solid #e4c586; background: #fff5df; color: #62400d; font-size: .92rem }
 .controls { display: grid; gap: .8rem; margin-top: 1rem }
 label { display: block; font-weight: 650; margin-bottom: .35rem }
-button, select { width: 100%; min-height: 2.8rem; border: 1px solid #41516e; border-radius: .55rem; padding: .55rem .7rem; font: inherit }
-select { background: #131a29; text-overflow: ellipsis }
-button { font-weight: 700; cursor: pointer; background: #2e3c55 }
-button:hover:not(:disabled) { filter: brightness(1.16) }
-#install { background: #a7c5ff; border-color: #a7c5ff; color: #16213b }
+button, select { width: 100%; min-height: 2.8rem; border: 1px solid #b4c4dd; border-radius: .55rem; padding: .55rem .7rem; font: inherit }
+select { background: #fbfcff; text-overflow: ellipsis }
+button { font-weight: 700; cursor: pointer; background: #edf3ff }
+button:hover:not(:disabled) { filter: brightness(.96) }
+#install { background: #2958ae; border-color: #2958ae; color: #ffffff }
 button:disabled, select:disabled { opacity: .55; cursor: not-allowed }
-:focus-visible { outline: 2px solid #bbd4ff; outline-offset: 3px }
-progress { display: block; width: 100%; height: .85rem; margin-top: 1rem; accent-color: #a7c5ff }
-#status { margin-top: .75rem; padding: .75rem .85rem; border: 1px solid #435577; border-radius: .55rem; color: #dce6fa; background: #222e45; overflow-wrap: anywhere }
-#status.low-battery { background: #342a20; border-color: #ad7932; color: #ffe0a1 }
-#status.error { background: #382633; border-color: #a96276; color: #ffd9e5 }
-#status.success { background: #1e3433; border-color: #528782; color: #bbf0dc }
+:focus-visible { outline: 2px solid #2958ae; outline-offset: 3px }
+progress { display: block; width: 100%; height: .85rem; margin-top: 1rem; accent-color: #2958ae }
+#status { margin-top: .75rem; padding: .75rem .85rem; border: 1px solid #c7d8f2; border-radius: .55rem; color: #294572; background: #edf4ff; overflow-wrap: anywhere }
+#status.low-battery { background: #fff5df; border-color: #c48935; color: #62400d }
+#status.error { background: #fff0f3; border-color: #dda9b6; color: #7f2740 }
+#status.success { background: #eaf7f0; border-color: #a5cfb7; color: #215740 }
 @media (max-width: 48rem) { .layout { grid-template-columns: 1fr } }
 </style>
 <main>
