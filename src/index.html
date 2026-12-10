@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atualizador V9 PRO</title>
+<style>
+body { font: 1rem/1.55 system-ui, sans-serif; max-width: 42rem; margin: 3rem auto; padding: 0 1rem; color: #192333; background: #f5f7fa }
+button, select { font: inherit; padding: .55rem .7rem; margin: .3rem 0 }
+progress { width: 100%; margin-top: 1rem }
+</style>
+<h1>Atualizador V9 PRO</h1>
+<p>Para o MCHOSE V9 PRO com firmware 0.0.3.6 ou 1.0.1.5.</p>
+<p>Abra no Chrome ou Edge. Conecte o receptor USB, ligue o fone em 2,4 GHz, feche o MCHOSE Hub e pare a reprodução de áudio. Carregue o fone antes de começar.</p>
+<button id="connect">Verificar fone</button>
+<label for="image">Firmware</label>
+<select id="image" disabled>
+  <option value="english_mute">Avisos em inglês com bips de mute (teste)</option>
+  <option value="candidate">Avisos de fábrica com bips de mute</option>
+  <option value="english">Firmware oficial em inglês (1.0.1.5)</option>
+  <option value="original">Restaurar firmware de fábrica</option>
+</select>
+<button id="install" disabled>Gravar no fone</button>
+<progress id="progress" value="0" max="100" aria-label="Progresso da gravação"></progress>
+<p id="status" role="status">Conecte o fone para verificar a compatibilidade.</p>
+<script id="images" type="application/json">__IMAGES__</script>
+<script>
+"use strict";
+const connect = document.querySelector("#connect");
+const install = document.querySelector("#install");
+const image = document.querySelector("#image");
+const progress = document.querySelector("#progress");
+const status = document.querySelector("#status");
+const images = JSON.parse(document.querySelector("#images").textContent);
+const guid = "64F07C8F09F64A4EA181CC509BCD5D82";
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+const report = (...bytes) => {
+  const buffer = new Uint8Array(63);
+  buffer.set(bytes);
+  return buffer;
+};
+
+let channels;
+let flashing = false;
+let locked = false;
+window.addEventListener("beforeunload", event => {
+  if (flashing) event.preventDefault();
+});
+
+function withTimeout(promise, ms, message) {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error(message)), ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
+function hasReport(device, usagePage, kind, id) {
+  return device.collections.some(collection =>
+    collection.usagePage === usagePage && collection.usage === 1 &&
+    collection[kind].some(entry => entry.reportId === id)
+  );
+}
+
+function findChannels(devices) {
+  function find(usagePage, kind, id) {
+    const matches = devices.filter(device => hasReport(device, usagePage, kind, id));
+    if (matches.length !== 1) throw new Error("Interface HID esperada indisponível.");
+    return matches[0];
+  }
+  return {
+    identity: find(0xff22, "featureReports", 0xaa),
+    control: find(0xff90, "inputReports", 0x55),
+    data: find(0xff82, "outputReports", 0x41)
+  };
+}
+
+async function checkBattery(control) {
+  let onReport;
+  const reading = new Promise(resolve => {
+    onReport = ({reportId, data}) => {
+      if (reportId === 0x55 && data.byteLength >= 3 && data.getUint8(0) === 0x65) {
+        resolve(data.getUint8(1));
+      }
+    };
+    control.addEventListener("inputreport", onReport);
+  });
+  let battery;
+  try {
+    battery = await withTimeout(
+      Promise.all([control.sendReport(0x55, report(0x65, 1)), reading]).then(([, value]) => value),
+      3000, "Sem resposta de bateria. Confira se o fone está ligado em 2,4 GHz."
+    );
+  } finally {
+    control.removeEventListener("inputreport", onReport);
+  }
+  if (battery > 100 || battery < 30) throw new Error("Bateria precisa estar entre 30% e 100%.");
+  return battery;
+}
+
+async function readVersion(identity) {
+  // These attempts only query identity. OTA starts after both checks pass.
+  for (const delay of [300, 650, 1000]) {
+    await withTimeout(identity.sendFeatureReport(0xaa, report(1)), 3000,
+      "O receptor não aceitou a consulta de versão.");
+    await sleep(delay);
+    try {
+      return await withTimeout(identity.receiveFeatureReport(0xaa), 3000,
+        "Tempo de consulta da versão excedido.");
+    } catch (error) {
+      if (!identity.opened) break;
+    }
+  }
+  throw new Error("O receptor não retornou a versão. Reconecte o receptor USB, mantenha o fone ligado em 2,4 GHz e clique em Verificar fone.");
+}
+
+async function check({identity, control}) {
+  const battery = await checkBattery(control);
+  const results = await readVersion(identity);
+  const raw = new Uint8Array(results.buffer, results.byteOffset, results.byteLength);
+  const bytes = raw.length === 64 && raw[0] === 0xaa ? raw.subarray(1) : raw;
+  const version = bytes.subarray(1, 5).join(".");
+  if (bytes.length !== 63 || bytes[0] !== 1 || bytes[5] !== 0xff ||
+      !["0.0.3.6", "1.0.1.5"].includes(version) ||
+      new TextDecoder().decode(bytes.subarray(11, 43)) !== guid) {
+    throw new Error("Revisão de firmware incompatível.");
+  }
+  return {battery, version};
+}
+
+async function transfer({control, data}, payload) {
+  let paused = false, ready = false, finished = false, failure;
+  let sent = 0, writingFinalBlock = false;
+  const started = performance.now();
+  const onReport = ({reportId, data}) => {
+    if (reportId !== 0x55 || data.byteLength < 3) return;
+    const [type, value, tail] = Array.from({length: 3}, (_, i) => data.getUint8(i));
+    if (type === 2 && value === 1 && tail === 0) ready = true;
+    if (type === 0x60 && (value === 0 || value === 0xff)) paused = value === 0xff;
+    if (type === 1 && tail === 0) {
+      if (value === 0) {
+        failure = `O fone recusou a gravação após o navegador enviar ${sent} de ${payload.length} bytes.`;
+      }
+      if (value === 1) {
+        if (sent === payload.length || writingFinalBlock) finished = true;
+        else failure = "O fone retornou confirmação antes do fim do envio.";
+      }
+    }
+  };
+  function guard() {
+    if (failure) throw new Error(failure);
+    if (!control.opened || !data.opened) throw new Error("Conexão USB interrompida.");
+    if (performance.now() - started > 900000) throw new Error("Tempo total de gravação excedido.");
+  }
+  async function waitUntil(condition, ms, message) {
+    const deadline = performance.now() + ms;
+    while (!condition()) {
+      guard();
+      if (performance.now() > deadline) throw new Error(message);
+      await sleep(10);
+    }
+    guard();
+  }
+
+  control.addEventListener("inputreport", onReport);
+  try {
+    await withTimeout(control.sendReport(0x55, report(0x55, 1)), 10000, "Envio da inicialização expirou.");
+    await waitUntil(() => ready, 5000, "O fone não confirmou o início da gravação.");
+    while (sent < payload.length) {
+      guard();
+      if (paused) await waitUntil(() => !paused, 60000, "O fone permaneceu pausado.");
+      const block = payload.subarray(sent, sent + 63);
+      writingFinalBlock = sent + block.length === payload.length;
+      const buffer = new Uint8Array(63);
+      buffer.set(block);
+      await withTimeout(data.sendReport(0x41, buffer), 10000, "Envio do bloco expirou.");
+      sent += block.length;
+      progress.value = 100 * sent / payload.length;
+    }
+    status.textContent = "Aguardando a confirmação final do fone…";
+    await waitUntil(() => finished, 120000, "O fone não confirmou o resultado da gravação.");
+  } finally {
+    control.removeEventListener("inputreport", onReport);
+  }
+}
+
+function selectedDevices() {
+  return [...new Set(Object.values(channels ?? {}))];
+}
+
+async function openChannels() {
+  for (const device of selectedDevices()) {
+    if (!device.opened) await device.open();
+  }
+}
+
+async function closeChannels() {
+  await Promise.allSettled(selectedDevices().filter(device => device.opened).map(device => device.close()));
+}
+
+connect.onclick = async () => {
+  connect.disabled = install.disabled = image.disabled = true;
+  try {
+    status.textContent = "Selecione o receptor USB do V9 PRO.";
+    const selected = await navigator.hid.requestDevice({filters: [{vendorId: 0x291d, productId: 0x385d}]});
+    if (selected.length === 0) {
+      status.textContent = "Clique em Verificar fone para selecionar o receptor.";
+      return;
+    }
+    status.textContent = "Consultando a bateria e a versão do fone…";
+    channels = findChannels(selected);
+    await openChannels();
+    const {battery, version} = await check(channels);
+    status.textContent = `V9 PRO ${version} confirmado. Bateria: ${battery}%.`;
+    install.disabled = image.disabled = false;
+  } catch (error) {
+    status.textContent = error.message;
+    install.disabled = image.disabled = true;
+  } finally {
+    await closeChannels();
+    if (install.disabled) channels = undefined;
+    connect.disabled = false;
+  }
+};
+
+install.onclick = async () => {
+  if (!channels || locked || !confirm("Gravar o firmware selecionado? Mantenha o receptor conectado e evite mexer nos controles do fone até a confirmação.")) return;
+  connect.disabled = install.disabled = image.disabled = true;
+  try {
+    const {base64, sha256, size} = images[image.value];
+    const payload = Uint8Array.from(atob(base64), char => char.charCodeAt(0));
+    const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", payload));
+    const actual = Array.from(digest, byte => byte.toString(16).padStart(2, "0")).join("");
+    if (payload.length !== size || actual !== sha256) throw new Error("Arquivo de firmware corrompido.");
+    await openChannels();
+    await check(channels);
+    locked = flashing = true;
+    status.textContent = "Gravando no fone. Mantenha o receptor conectado, deixe esta página aberta e aguarde sem mexer nos controles do fone.";
+    await transfer(channels, payload);
+    status.textContent = "Gravação confirmada. Aguarde 30 segundos, ligue o fone em 2,4 GHz e teste o som.";
+  } catch (error) {
+    status.textContent = locked
+      ? `Gravação interrompida ou sem confirmação. ${error.message} Aguarde 30 segundos, ligue o fone em 2,4 GHz e confirme que o áudio voltou antes de tentar de novo.`
+      : error.message;
+  } finally {
+    flashing = false;
+    await closeChannels();
+    channels = undefined;
+    connect.disabled = locked;
+  }
+};
+
+if (!navigator.hid || !globalThis.crypto?.subtle) {
+  connect.disabled = true;
+  status.textContent = "Abra este arquivo no Google Chrome ou Microsoft Edge com acesso a dispositivos HID.";
+}
+</script>

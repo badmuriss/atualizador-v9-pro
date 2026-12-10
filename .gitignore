@@ -1,0 +1,4 @@
+/dist/
+/firmware/
+*.bin
+__pycache__/
