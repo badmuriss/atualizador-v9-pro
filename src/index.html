@@ -7,14 +7,15 @@
 body { font: 1rem/1.55 system-ui, sans-serif; max-width: 42rem; margin: 3rem auto; padding: 0 1rem; color: #192333; background: #f5f7fa }
 button, select { font: inherit; padding: .55rem .7rem; margin: .3rem 0 }
 progress { width: 100%; margin-top: 1rem }
+#status.low-battery { background: #fff3d6; border: 1px solid #ba7b24; border-radius: .4rem; color: #633900; padding: .75rem }
 </style>
 <h1>Atualizador V9 PRO</h1>
 <p>Para o MCHOSE V9 PRO com firmware 0.0.3.6 ou 1.0.1.5.</p>
-<p>Abra no Chrome ou Edge. Conecte o receptor USB, ligue o fone em 2,4 GHz, feche o MCHOSE Hub e pare a reprodução de áudio. Carregue o fone antes de começar.</p>
+<p>Abra no Chrome ou Edge. Conecte o receptor USB, ligue o fone em 2,4 GHz, feche o MCHOSE Hub e pare a reprodução de áudio. O fone precisa ter pelo menos 30% de bateria para gravar.</p>
 <button id="connect">Verificar fone</button>
 <label for="image">Firmware</label>
 <select id="image" disabled>
-  <option value="english_mute">Avisos em inglês com bips de mute (teste)</option>
+  <option value="english_mute">Avisos em inglês com bips de mute</option>
   <option value="candidate">Avisos de fábrica com bips de mute</option>
   <option value="english">Firmware oficial em inglês (1.0.1.5)</option>
   <option value="original">Restaurar firmware de fábrica</option>
@@ -74,6 +75,8 @@ function findChannels(devices) {
   };
 }
 
+class LowBatteryError extends Error {}
+
 async function checkBattery(control) {
   let onReport;
   const reading = new Promise(resolve => {
@@ -93,7 +96,10 @@ async function checkBattery(control) {
   } finally {
     control.removeEventListener("inputreport", onReport);
   }
-  if (battery > 100 || battery < 30) throw new Error("Bateria precisa estar entre 30% e 100%.");
+  if (battery > 100) throw new Error("O fone informou um nível de bateria inválido.");
+  if (battery < 30) {
+    throw new LowBatteryError(`Bateria baixa (${battery}%). Carregue o fone até pelo menos 30% e clique em Verificar fone novamente.`);
+  }
   return battery;
 }
 
@@ -198,6 +204,7 @@ async function closeChannels() {
 }
 
 connect.onclick = async () => {
+  status.classList.remove("low-battery");
   connect.disabled = install.disabled = image.disabled = true;
   try {
     status.textContent = "Selecione o receptor USB do V9 PRO.";
@@ -213,6 +220,7 @@ connect.onclick = async () => {
     status.textContent = `V9 PRO ${version} confirmado. Bateria: ${battery}%.`;
     install.disabled = image.disabled = false;
   } catch (error) {
+    status.classList.toggle("low-battery", error instanceof LowBatteryError);
     status.textContent = error.message;
     install.disabled = image.disabled = true;
   } finally {
@@ -238,6 +246,7 @@ install.onclick = async () => {
     await transfer(channels, payload);
     status.textContent = "Gravação confirmada. Aguarde 30 segundos, ligue o fone em 2,4 GHz e teste o som.";
   } catch (error) {
+    status.classList.toggle("low-battery", error instanceof LowBatteryError);
     status.textContent = locked
       ? `Gravação interrompida ou sem confirmação. ${error.message} Aguarde 30 segundos, ligue o fone em 2,4 GHz e confirme que o áudio voltou antes de tentar de novo.`
       : error.message;

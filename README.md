@@ -9,7 +9,7 @@ verifica o modelo, a versão e a bateria, e pede confirmação antes de gravar.
 ## Usar
 
 1. Abra o atualizador no Chrome ou Edge.
-2. Conecte o receptor USB e ligue o fone em 2,4 GHz.
+2. Conecte o receptor USB e ligue o fone em 2,4 GHz com pelo menos 30% de bateria.
 3. Feche o MCHOSE Hub e clique em **Verificar fone**.
 4. Selecione o firmware e clique em **Gravar no fone**. Mantenha o receptor
    conectado e aguarde a confirmação.
