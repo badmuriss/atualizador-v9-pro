@@ -16,16 +16,15 @@ verifica o modelo, a versão e a bateria, e pede confirmação antes de gravar.
 
 ## Gerar a página localmente
 
-Use Python 3 e coloque as quatro imagens verificadas em `firmware/`. Este
-repositório contém o código do atualizador. Os binários de firmware são entradas
-do build e precisam ser fornecidos separadamente.
+O repositório inclui as quatro imagens que o atualizador usa. Clone o projeto
+e execute o build com Python 3.
 
 | Nome do arquivo | Variante |
 | --- | --- |
-| `0036.bin` | Firmware padrão |
-| `0036-mute-beeps.bin` | Avisos de fábrica com bips de mute |
-| `1015.bin` | Firmware oficial em inglês |
-| `1015-mute-beeps.bin` | Avisos em inglês com bips de mute |
+| [`0036.bin`](firmware/0036.bin) | Firmware padrão |
+| [`0036-mute-beeps.bin`](firmware/0036-mute-beeps.bin) | Avisos de fábrica com bips de mute |
+| [`1015.bin`](firmware/1015.bin) | Firmware oficial em inglês |
+| [`1015-mute-beeps.bin`](firmware/1015-mute-beeps.bin) | Avisos em inglês com bips de mute |
 
 [Catálogo oficial das imagens de fábrica](https://cdn.mchose.com.cn/OTA/PC/prod/otaFile/otaConfig_prod.json)
 

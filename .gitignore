@@ -1,4 +1,7 @@
 /dist/
-/firmware/
 *.bin
+!/firmware/0036.bin
+!/firmware/0036-mute-beeps.bin
+!/firmware/1015.bin
+!/firmware/1015-mute-beeps.bin
 __pycache__/
