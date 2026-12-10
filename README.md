@@ -24,7 +24,7 @@ e execute o build com Python 3.
 | [`0036.bin`](firmware/0036.bin) | Firmware padrão |
 | [`0036-mute-beeps.bin`](firmware/0036-mute-beeps.bin) | Avisos de fábrica com bips de mute |
 | [`1015.bin`](firmware/1015.bin) | Firmware oficial em inglês |
-| [`1015-mute-beeps.bin`](firmware/1015-mute-beeps.bin) | Avisos em inglês com bips de mute |
+| [`1015-mute-beeps.bin`](firmware/1015-mute-beeps.bin) | Mute melhorado com bips + avisos em inglês |
 
 [Catálogo oficial das imagens de fábrica](https://cdn.mchose.com.cn/OTA/PC/prod/otaFile/otaConfig_prod.json)
 
